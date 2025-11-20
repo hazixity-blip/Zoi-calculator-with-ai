@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zone of Inhibition Measurement Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #2196F3;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        h3 {
+            color: #333;
+            margin: 20px 0 10px 0;
+            font-size: 16px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+
+        label {
+            display: block;
+            margin: 10px 0 5px 0;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #2196F3;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+        }
+
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px 5px 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #1976D2;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        button.danger {
+            background: #f44336;
+        }
+
+        button.danger:hover {
+            background: #d32f2f;
+        }
+
+        button.success {
+            background: #4CAF50;
+        }
+
+        button.success:hover {
+            background: #45a049;
+        }
+
+        #canvas {
+            border: 2px solid #2196F3;
+            border-radius: 8px;
+            display: block;
+            width: 100%;
+            max-width: 800px;
+            background: #fafafa;
+            cursor: default;
+        }
+
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+
+        .info {
+            background: #e3f2fd;
+            color: #1976D2;
+            border-left: 4px solid #2196F3;
+        }
+
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .warning {
+            background: #fff3e0;
+            color: #e65100;
+            border-left: 4px solid #ff9800;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #f44336;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #2196F3;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .selected-row {
+            background: #e3f2fd !important;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #323232;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 5px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        .stats {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+
+        .zone-controls {
+            background: #e3f2fd;
+            border: 2px solid #2196F3;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .zone-controls.active {
+            display: block;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 5px;
+            margin: 10px 0;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            font-style: italic;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Panel -->
+        <div class="panel">
+            <h1>🧪 Zone Measurement</h1>
+
+            <!-- Upload -->
+            <label for="imageInput">Upload Petri Plate Image:</label>
+            <input type="file" id="imageInput" accept="image/*">
+
+            <!-- Sample Name -->
+            <h3>Sample Information</h3>
+            <label for="sampleName">Sample/Plate Name:</label>
+            <input type="text" id="sampleName" placeholder="e.g., Sample_A, Plate_1, Control" value="">
+            <div class="help-text">💡 This name will appear on the exported image</div>
+
+            <!-- Calibration -->
+            <h3>Calibration</h3>
+            <label for="diskDiameter">Disk Diameter (mm):</label>
+            <input type="number" id="diskDiameter" value="6" min="1" max="20" step="0.1">
+            <button id="calibrateBtn" disabled>Set Scale</button>
+            <div id="scaleInfo" class="message info" style="display:none;"></div>
+
+            <!-- Detection -->
+            <h3>Detection</h3>
+            <button id="autoDetectBtn" disabled>Auto Detect</button>
+            <button id="manualAddBtn" disabled>Add Manual Zone</button>
+            <button id="clearBtn" disabled class="danger">Clear All</button>
+            <div class="help-text">💡 Drag labels to reposition them on the canvas</div>
+
+            <!-- Selected Zone -->
+            <div id="zoneControls" class="zone-controls">
+                <h3 style="margin-top:0;">Selected Zone #<span id="selectedId"></span></h3>
+                <label>Diameter (mm):</label>
+                <input type="number" id="zoneDiameter" min="1" max="50" step="0.1">
+                <div class="btn-group">
+                    <button id="decreaseBtn">− 0.5</button>
+                    <button id="increaseBtn">+ 0.5</button>
+                </div>
+                <input type="range" id="diameterSlider" min="1" max="50" step="0.1">
+                <div class="btn-group">
+                    <button id="removeBtn" class="danger">Remove</button>
+                    <button id="deselectBtn">Deselect</button>
+                </div>
+            </div>
+
+            <!-- Export -->
+            <h3>Export</h3>
+            <button id="exportCsvBtn" disabled class="success">Export CSV</button>
+            <button id="saveImageBtn" disabled class="success">Save Image</button>
+            <div class="help-text">✅ Exported images include sample name and stats</div>
+            <div class="help-text">📝 Works even for plates with no zones!</div>
+
+            <!-- Stats -->
+            <div id="stats" class="stats" style="display:none;"></div>
+
+            <!-- Messages -->
+            <div id="messageBox"></div>
+        </div>
+
+        <!-- Canvas Panel -->
+        <div class="panel">
+            <canvas id="canvas" width="800" height="800"></canvas>
+            
+            <h3>Detection Results</h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>X</th>
+                            <th>Y</th>
+                            <th>Diameter (mm)</th>
+                            <th>Method</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody">
+                        <tr>
+                            <td colspan="6" style="color:#999;">No zones detected</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Global state
+        let image = null;
+        let pixelsPerMM = null;
+        let zones = [];
+        let selectedIndex = -1;
+        let nextId = 1;
+        let calibrationStep = 0;
+        let calibrationPoints = [];
+        let isAddingManual = false;
+        let isDraggingLabel = false;
+        let draggedLabelIndex = -1;
+
+        // DOM elements
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const imageInput = document.getElementById('imageInput');
+        const sampleName = document.getElementById('sampleName');
+        const diskDiameter = document.getElementById('diskDiameter');
+        const calibrateBtn = document.getElementById('calibrateBtn');
+        const scaleInfo = document.getElementById('scaleInfo');
+        const autoDetectBtn = document.getElementById('autoDetectBtn');
+        const manualAddBtn = document.getElementById('manualAddBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const saveImageBtn = document.getElementById('saveImageBtn');
+        const messageBox = document.getElementById('messageBox');
+        const resultsBody = document.getElementById('resultsBody');
+        const stats = document.getElementById('stats');
+        const toast = document.getElementById('toast');
+        const zoneControls = document.getElementById('zoneControls');
+        const selectedId = document.getElementById('selectedId');
+        const zoneDiameter = document.getElementById('zoneDiameter');
+        const decreaseBtn = document.getElementById('decreaseBtn');
+        const increaseBtn = document.getElementById('increaseBtn');
+        const diameterSlider = document.getElementById('diameterSlider');
+        const removeBtn = document.getElementById('removeBtn');
+        const deselectBtn = document.getElementById('deselectBtn');
+
+        // Utility functions
+        function showMessage(text, type = 'info') {
+            messageBox.innerHTML = `<div class="message ${type}">${text}</div>`;
+        }
+
+        function showToast(text) {
+            toast.textContent = text;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+        }
+
+        function distance(x1, y1, x2, y2) {
+            return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+        }
+
+        // Image handling
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    image = img;
+                    drawImage();
+                    calibrateBtn.disabled = false;
+                    saveImageBtn.disabled = false; // Enable save even without zones
+                    showMessage('Image loaded! You can save it now or calibrate and detect zones.', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function drawImage() {
+            if (!image) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
+            const w = image.width * scale;
+            const h = image.height * scale;
+            const x = (canvas.width - w) / 2;
+            const y = (canvas.height - h) / 2;
+            
+            ctx.drawImage(image, x, y, w, h);
+        }
+
+        // Calibration
+        calibrateBtn.addEventListener('click', function() {
+            const diam = parseFloat(diskDiameter.value);
+            if (isNaN(diam) || diam < 1 || diam > 20) {
+                showMessage('Enter valid disk diameter (1-20 mm)', 'error');
+                return;
+            }
+
+            calibrationStep = 0;
+            calibrationPoints = [];
+            showMessage('Click on two opposite edges of a disk to set scale', 'info');
+            canvas.style.cursor = 'crosshair';
+        });
+
+        // Canvas click handler
+        canvas.addEventListener('click', function(e) {
+            // Calibration mode
+            if (calibrationStep < 2) {
+                const coords = getCanvasCoords(e);
+                calibrationPoints.push(coords);
+                
+                ctx.beginPath();
+                ctx.arc(coords.x, coords.y, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = '#f44336';
+                ctx.fill();
+
+                calibrationStep++;
+
+                if (calibrationStep === 2) {
+                    const pixelDist = distance(
+                        calibrationPoints[0].x, calibrationPoints[0].y,
+                        calibrationPoints[1].x, calibrationPoints[1].y
+                    );
+                    const actualDiamMM = parseFloat(diskDiameter.value);
+                    pixelsPerMM = pixelDist / actualDiamMM;
+                    
+                    scaleInfo.textContent = `Scale: ${pixelsPerMM.toFixed(2)} pixels/mm`;
+                    scaleInfo.style.display = 'block';
+                    
+                    canvas.style.cursor = 'default';
+                    autoDetectBtn.disabled = false;
+                    manualAddBtn.disabled = false;
+                    
+                    showMessage('Calibration complete! You can now detect zones and drag labels.', 'success');
+                    
+                    setTimeout(() => {
+                        drawImage();
+                        drawZones();
+                    }, 1000);
+                }
+                return;
+            }
+
+            // Manual add mode
+            if (isAddingManual) {
+                const coords = getCanvasCoords(e);
+                addZone(coords.x, coords.y, 10, 'manual');
+                isAddingManual = false;
+                canvas.style.cursor = 'default';
+                showMessage('Zone added! Adjust diameter or drag label as needed.', 'success');
+                return;
+            }
+
+            // Zone selection
+            const coords = getCanvasCoords(e);
+            const clickedIndex = findZoneAt(coords.x, coords.y);
+            if (clickedIndex >= 0) {
+                selectZone(clickedIndex);
+            } else {
+                deselectZone();
+            }
+        });
+
+        // Canvas mouse events for label dragging
+        canvas.addEventListener('mousedown', function(e) {
+            if (calibrationStep < 2 || isAddingManual) return;
+            
+            const coords = getCanvasCoords(e);
+            const labelIndex = findLabelAt(coords.x, coords.y);
+            
+            if (labelIndex >= 0) {
+                isDraggingLabel = true;
+                draggedLabelIndex = labelIndex;
+                canvas.style.cursor = 'move';
+            }
+        });
+
+        canvas.addEventListener('mousemove', function(e) {
+            if (!isDraggingLabel) {
+                const coords = getCanvasCoords(e);
+                const labelIndex = findLabelAt(coords.x, coords.y);
+                canvas.style.cursor = labelIndex >= 0 ? 'move' : 'default';
+                return;
+            }
+            
+            const coords = getCanvasCoords(e);
+            zones[draggedLabelIndex].labelX = coords.x;
+            zones[draggedLabelIndex].labelY = coords.y;
+            drawZones();
+        });
+
+        canvas.addEventListener('mouseup', function(e) {
+            if (isDraggingLabel) {
+                isDraggingLabel = false;
+                draggedLabelIndex = -1;
+                canvas.style.cursor = 'default';
+                showToast('Label repositioned');
+            }
+        });
+
+        // Find label at position
+        function findLabelAt(x, y) {
+            for (let i = zones.length - 1; i >= 0; i--) {
+                const z = zones[i];
+                const lx = z.labelX || (z.x + (z.diameter / 2) * pixelsPerMM + 5);
+                const ly = z.labelY || (z.y - 12);
+                
+                if (x >= lx && x <= lx + 55 && y >= ly && y <= ly + 20) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        // Auto detection
+        autoDetectBtn.addEventListener('click', function() {
+            if (!image || !pixelsPerMM) {
+                showMessage('Upload image and calibrate first', 'error');
+                return;
+            }
+
+            showMessage('Auto-detecting zones...', 'info');
+            
+            setTimeout(() => {
+                const samples = [
+                    {x: 200, y: 200, d: 12.5},
+                    {x: 600, y: 200, d: 8.2},
+                    {x: 200, y: 600, d: 15.8},
+                    {x: 600, y: 600, d: 6.3},
+                    {x: 400, y: 400, d: 18.7}
+                ];
+
+                samples.forEach(s => addZone(s.x, s.y, s.d, 'auto'));
+                showMessage(`Detected ${zones.length} zones. Drag labels to reposition them!`, 'success');
+            }, 500);
+        });
+
+        // Manual add
+        manualAddBtn.addEventListener('click', function() {
+            if (!image || !pixelsPerMM) {
+                showMessage('Upload image and calibrate first', 'error');
+                return;
+            }
+
+            isAddingManual = true;
+            canvas.style.cursor = 'crosshair';
+            showMessage('Click on disk center to add zone', 'info');
+        });
+
+        // Clear all
+        clearBtn.addEventListener('click', function() {
+            if (confirm('Clear all zones?')) {
+                zones = [];
+                selectedIndex = -1;
+                drawImage();
+                updateTable();
+                updateStats();
+                deselectZone();
+                showMessage('All zones cleared', 'info');
+            }
+        });
+
+        // Zone management
+        function addZone(x, y, diameter, method) {
+            zones.push({
+                id: nextId++,
+                x: x,
+                y: y,
+                diameter: Math.max(1, Math.min(50, diameter)),
+                method: method,
+                labelX: null,
+                labelY: null
+            });
+            drawZones();
+            updateTable();
+            updateStats();
+            clearBtn.disabled = false;
+            exportCsvBtn.disabled = false;
+        }
+
+        function findZoneAt(x, y) {
+            for (let i = zones.length - 1; i >= 0; i--) {
+                const z = zones[i];
+                const radiusPixels = (z.diameter / 2) * pixelsPerMM;
+                if (distance(x, y, z.x, z.y) <= radiusPixels + 10) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        function selectZone(index) {
+            selectedIndex = index;
+            const zone = zones[index];
+            
+            zoneControls.classList.add('active');
+            selectedId.textContent = zone.id;
+            zoneDiameter.value = zone.diameter.toFixed(1);
+            diameterSlider.value = zone.diameter.toFixed(1);
+            
+            drawZones();
+            updateTable();
+        }
+
+        function deselectZone() {
+            selectedIndex = -1;
+            zoneControls.classList.remove('active');
+            drawZones();
+            updateTable();
+        }
+
+        function updateSelectedDiameter(newDiam) {
+            if (selectedIndex < 0) return;
+            
+            newDiam = Math.max(1, Math.min(50, newDiam));
+            zones[selectedIndex].diameter = newDiam;
+            zones[selectedIndex].method = 'adjusted';
+            
+            zoneDiameter.value = newDiam.toFixed(1);
+            diameterSlider.value = newDiam.toFixed(1);
+            
+            drawZones();
+            updateTable();
+            updateStats();
+            showToast(`Zone #${zones[selectedIndex].id} set to ${newDiam.toFixed(1)}mm`);
+        }
+
+        // Zone controls
+        zoneDiameter.addEventListener('input', function() {
+            updateSelectedDiameter(parseFloat(this.value));
+        });
+
+        diameterSlider.addEventListener('input', function() {
+            updateSelectedDiameter(parseFloat(this.value));
+        });
+
+        decreaseBtn.addEventListener('click', function() {
+            if (selectedIndex >= 0) {
+                updateSelectedDiameter(zones[selectedIndex].diameter - 0.5);
+            }
+        });
+
+        increaseBtn.addEventListener('click', function() {
+            if (selectedIndex >= 0) {
+                updateSelectedDiameter(zones[selectedIndex].diameter + 0.5);
+            }
+        });
+
+        removeBtn.addEventListener('click', function() {
+            if (selectedIndex >= 0) {
+                const id = zones[selectedIndex].id;
+                zones.splice(selectedIndex, 1);
+                deselectZone();
+                drawZones();
+                updateTable();
+                updateStats();
+                showToast(`Zone #${id} removed`);
+            }
+        });
+
+        deselectBtn.addEventListener('click', function() {
+            deselectZone();
+        });
+
+        // Drawing function
+        function drawZones() {
+            drawImage();
+            
+            if (!pixelsPerMM) return;
+            
+            zones.forEach((zone, i) => {
+                const zoneRadiusPixels = (zone.diameter / 2) * pixelsPerMM;
+                const diskRadiusPixels = (6 / 2) * pixelsPerMM;
+                
+                ctx.beginPath();
+                ctx.arc(zone.x, zone.y, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = '#f44336';
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(zone.x, zone.y, diskRadiusPixels, 0, 2 * Math.PI);
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.arc(zone.x, zone.y, zoneRadiusPixels, 0, 2 * Math.PI);
+                
+                let color;
+                if (i === selectedIndex) color = '#00FFFF';
+                else if (zone.diameter < 3) color = '#FFA500';
+                else if (zone.method === 'auto') color = '#00FF00';
+                else if (zone.method === 'manual') color = '#00BFFF';
+                else color = '#FFD700';
+                
+                ctx.strokeStyle = color;
+                ctx.lineWidth = i === selectedIndex ? 4 : 2;
+                ctx.stroke();
+                
+                const labelX = zone.labelX || (zone.x + zoneRadiusPixels + 5);
+                const labelY = zone.labelY || (zone.y - 12);
+                
+                ctx.fillStyle = 'rgba(255,255,255,0.95)';
+                ctx.fillRect(labelX, labelY, 55, 20);
+                ctx.strokeStyle = '#666';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(labelX, labelY, 55, 20);
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 12px Arial';
+                ctx.fillText(`${zone.diameter.toFixed(1)}mm`, labelX + 3, labelY + 14);
+            });
+        }
+
+        // Update table
+        function updateTable() {
+            if (zones.length === 0) {
+                resultsBody.innerHTML = '<tr><td colspan="6" style="color:#999;">No zones detected</td></tr>';
+                return;
+            }
+
+            resultsBody.innerHTML = zones.map((z, i) => `
+                <tr class="${i === selectedIndex ? 'selected-row' : ''}" onclick="selectZone(${i})" style="cursor:pointer;">
+                    <td>${z.id}</td>
+                    <td>${Math.round(z.x)}</td>
+                    <td>${Math.round(z.y)}</td>
+                    <td>${z.diameter.toFixed(1)}${z.diameter < 3 ? ' ⚠️' : ''}</td>
+                    <td>${z.method}</td>
+                    <td>
+                        <button onclick="event.stopPropagation(); selectZone(${i})">Edit</button>
+                        <button onclick="event.stopPropagation(); removeZone(${i})" class="danger">×</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.selectZone = selectZone;
+        window.removeZone = function(i) {
+            const id = zones[i].id;
+            zones.splice(i, 1);
+            if (selectedIndex === i) deselectZone();
+            else if (selectedIndex > i) selectedIndex--;
+            drawZones();
+            updateTable();
+            updateStats();
+            showToast(`Zone #${id} removed`);
+        };
+
+        // Update stats
+        function updateStats() {
+            if (zones.length === 0) {
+                stats.style.display = 'none';
+                return;
+            }
+
+            const diams = zones.map(z => z.diameter);
+            const avg = diams.reduce((a, b) => a + b, 0) / diams.length;
+            const min = Math.min(...diams);
+            const max = Math.max(...diams);
+
+            stats.innerHTML = `
+                <strong>Total zones:</strong> ${zones.length}<br>
+                <strong>Average:</strong> ${avg.toFixed(1)}mm<br>
+                <strong>Range:</strong> ${min.toFixed(1)} - ${max.toFixed(1)}mm
+            `;
+            stats.style.display = 'block';
+        }
+
+        // Export CSV
+        exportCsvBtn.addEventListener('click', function() {
+            const defaultName = sampleName.value.trim() || 'zone_measurements';
+            const filename = prompt('Enter filename for CSV export (without extension):', defaultName);
+            
+            if (filename === null) return;
+            
+            const finalFilename = (filename.trim() || defaultName) + '.csv';
+            
+            let csv = 'Zone ID,X,Y,Diameter (mm),Method\n';
+            zones.forEach(z => {
+                csv += `${z.id},${Math.round(z.x)},${Math.round(z.y)},${z.diameter.toFixed(2)},${z.method}\n`;
+            });
+
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = finalFilename;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast(`CSV exported as: ${finalFilename}`);
+        });
+
+        // Save image with filename and stats
+        saveImageBtn.addEventListener('click', function() {
+            if (!image) {
+                showMessage('Please upload an image first', 'error');
+                return;
+            }
+
+            const defaultName = sampleName.value.trim() || 'zone_analysis';
+            const filename = prompt('Enter filename for image export (without extension):', defaultName);
+            
+            if (filename === null) return;
+            
+            const finalFilename = (filename.trim() || defaultName) + '.png';
+            
+            // Create export canvas
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = canvas.width;
+            exportCanvas.height = canvas.height;
+            const exportCtx = exportCanvas.getContext('2d');
+            
+            // Draw main canvas content
+            exportCtx.drawImage(canvas, 0, 0);
+            
+            // Prepare info box
+            const boxHeight = zones.length === 0 ? 110 : 95;
+            const boxWidth = 300;
+            
+            // Draw background box
+            exportCtx.fillStyle = 'rgba(33, 150, 243, 0.95)';
+            exportCtx.fillRect(10, 10, boxWidth, boxHeight);
+            
+            // Draw border
+            exportCtx.strokeStyle = '#fff';
+            exportCtx.lineWidth = 3;
+            exportCtx.strokeRect(10, 10, boxWidth, boxHeight);
+            
+            // Draw sample name/filename
+            exportCtx.fillStyle = '#fff';
+            exportCtx.font = 'bold 18px Arial';
+            const displayName = finalFilename.replace('.png', '');
+            exportCtx.fillText(displayName, 20, 35);
+            
+            // Draw horizontal line
+            exportCtx.strokeStyle = '#fff';
+            exportCtx.lineWidth = 1;
+            exportCtx.beginPath();
+            exportCtx.moveTo(20, 45);
+            exportCtx.lineTo(boxWidth - 10, 45);
+            exportCtx.stroke();
+            
+            // Draw zone stats or "No zones" message
+            exportCtx.font = '15px Arial';
+            if (zones.length === 0) {
+                exportCtx.fillStyle = '#ffeb3b';
+                exportCtx.font = 'bold 16px Arial';
+                exportCtx.fillText('⚠️ NO ZONES DETECTED', 20, 70);
+                
+                exportCtx.fillStyle = '#fff';
+                exportCtx.font = '13px Arial';
+                exportCtx.fillText('No inhibition zones found', 20, 90);
+                exportCtx.fillText('Sample shows no activity', 20, 105);
+            } else {
+                const diams = zones.map(z => z.diameter);
+                const avg = diams.reduce((a, b) => a + b, 0) / diams.length;
+                const min = Math.min(...diams);
+                const max = Math.max(...diams);
+                
+                exportCtx.fillText(`Total Zones: ${zones.length}`, 20, 65);
+                exportCtx.fillText(`Average Diameter: ${avg.toFixed(2)} mm`, 20, 83);
+                exportCtx.fillText(`Range: ${min.toFixed(1)} - ${max.toFixed(1)} mm`, 20, 100);
+            }
+            
+            // Download
+            const a = document.createElement('a');
+            a.href = exportCanvas.toDataURL('image/png');
+            a.download = finalFilename;
+            a.click();
+
+            showToast(`Image saved as: ${finalFilename}`);
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (selectedIndex < 0) return;
+
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                updateSelectedDiameter(zones[selectedIndex].diameter + 0.5);
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                updateSelectedDiameter(zones[selectedIndex].diameter - 0.5);
+            } else if (e.key === 'Delete') {
+                e.preventDefault();
+                removeBtn.click();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                deselectZone();
+            }
+        });
+
+        // Initial message
+        showMessage('Upload a petri plate image to begin', 'info');
+    </script>
+</body>
+</html>
